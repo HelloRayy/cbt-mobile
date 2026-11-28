@@ -12,8 +12,8 @@ class SessionState {
 class ApiService {
   ApiService._();
 
-  // 10.0.2.2 adalah localhost host-machine dari Android Emulator.
-  static const String baseUrl = 'http://10.0.2.2:5173/api';
+  // 127.0.0.1:5173 bekerja di HP fisik via `adb reverse tcp:5173 tcp:5173`.
+  static const String baseUrl = 'http://127.0.0.1:5173/api';
 
   static Future<Map<String, dynamic>> _post(
     String path,
