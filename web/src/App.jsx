@@ -33,8 +33,8 @@ export default function App() {
     return () => clearInterval(interval);
   }, [fetchState]);
 
-  const handleGenerateToken = async () => {
-    const res = await adminApi.generateToken();
+  const handleGenerateToken = async (customToken = '') => {
+    const res = await adminApi.generateToken(customToken);
     if (res.ok) fetchState();
   };
 

@@ -50,12 +50,18 @@ function cbtApiPlugin() {
         }
 
         if (req.method === 'POST' && url === '/api/admin/token/generate') {
-          const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-          let nextToken = '';
-          for (let i = 0; i < 6; i++) {
-            nextToken += chars[Math.floor(Math.random() * chars.length)];
+          const body = await readJsonBody(req);
+          const custom = String(body.token || '').trim().toUpperCase();
+          if (custom) {
+            examState.startToken = custom;
+          } else {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let nextToken = '';
+            for (let i = 0; i < 6; i++) {
+              nextToken += chars[Math.floor(Math.random() * chars.length)];
+            }
+            examState.startToken = nextToken;
           }
-          examState.startToken = nextToken;
           return sendJson(res, 200, { ok: true, startToken: examState.startToken });
         }
 

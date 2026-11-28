@@ -10,7 +10,11 @@ async function request(path, options = {}) {
 
 export const adminApi = {
   getState: () => request('/admin/state'),
-  generateToken: () => request('/admin/token/generate', { method: 'POST' }),
+  generateToken: (token = '') =>
+    request('/admin/token/generate', {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+    }),
   toggleExam: () => request('/admin/exam/toggle', { method: 'POST' }),
   unlockStudent: (nis) =>
     request('/admin/students/unlock', {
