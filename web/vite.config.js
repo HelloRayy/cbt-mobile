@@ -1,4 +1,6 @@
 import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 
 const examState = {
   isExamActive: true,
@@ -134,5 +136,5 @@ export default defineConfig({
     host: true,
     port: 5173,
   },
-  plugins: [cbtApiPlugin()],
+  plugins: [react(), tailwindcss(), cbtApiPlugin()],
 });
