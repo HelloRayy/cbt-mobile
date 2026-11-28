@@ -127,6 +127,7 @@ class _LoginPageState extends State<LoginPage> {
                           const SizedBox(height: AppSpacing.gapSm),
                           MoonTextInput(
                             controller: _nisController,
+                            height: 52,
                             hintText: 'Contoh: 202401001',
                             backgroundColor: AppColors.background,
                             activeBorderColor: AppColors.primary,
@@ -150,11 +151,16 @@ class _LoginPageState extends State<LoginPage> {
                           const SizedBox(height: AppSpacing.gapSm),
                           MoonTextInput(
                             controller: _tokenController,
+                            height: 52,
                             hintText: 'Masukkan token ujian',
                             backgroundColor: AppColors.background,
                             activeBorderColor: AppColors.primary,
                             inactiveBorderColor: AppColors.border,
                             borderRadius: BorderRadius.circular(10),
+                            textCapitalization: TextCapitalization.characters,
+                            inputFormatters: [
+                              _UpperCaseTextFormatter(),
+                            ],
                             textInputAction: TextInputAction.done,
                             onSubmitted: (_) => _handleLogin(),
                           ),
@@ -192,5 +198,15 @@ class _LoginPageState extends State<LoginPage> {
         ),
       ),
     );
+  }
+}
+
+class _UpperCaseTextFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    return newValue.copyWith(text: newValue.text.toUpperCase());
   }
 }
