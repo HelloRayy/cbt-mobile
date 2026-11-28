@@ -17,6 +17,7 @@ class _BriefingPageState extends State<BriefingPage> {
   bool _checkRules = false;
   bool _checkDevice = false;
   bool _checkLock = false;
+  bool _isWaitingPin = false;
   String? _errorMessage;
 
   @override
@@ -28,6 +29,7 @@ class _BriefingPageState extends State<BriefingPage> {
   bool get _allChecked => _checkRules && _checkDevice && _checkLock;
 
   Future<void> _handleContinue() async {
+    if (_isWaitingPin) return;
     if (!_allChecked) {
       setState(() => _errorMessage = 'Centang semua pernyataan kesiapan terlebih dahulu.');
       return;
@@ -36,22 +38,33 @@ class _BriefingPageState extends State<BriefingPage> {
       setState(() => _errorMessage = 'Masukkan token ujian untuk melanjutkan.');
       return;
     }
-    setState(() => _errorMessage = null);
+
+    setState(() {
+      _errorMessage = null;
+      _isWaitingPin = true;
+    });
 
     final antiCheat = AntiCheatService();
     await antiCheat.enableExamMode();
-    await Future<void>.delayed(const Duration(milliseconds: 500));
-    final isPinned = await antiCheat.isLockTaskActive();
+
+    bool isPinned = false;
+    for (int i = 0; i < 16; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      if (!mounted) return;
+      isPinned = await antiCheat.isLockTaskActive();
+      if (isPinned) break;
+    }
 
     if (!mounted) return;
-    if (!isPinned) {
-      setState(() {
-        _errorMessage = 'Wajib pilih "Oke / Sematkan" pada dialog sistem untuk melanjutkan ujian.';
-      });
+    if (isPinned) {
+      Navigator.pushReplacementNamed(context, AppRoutes.waitingRoom);
       return;
     }
 
-    Navigator.pushReplacementNamed(context, AppRoutes.waitingRoom);
+    setState(() {
+      _isWaitingPin = false;
+      _errorMessage = 'Wajib pilih "Oke / Sematkan" pada dialog sistem untuk melanjutkan ujian.';
+    });
   }
 
   @override
@@ -182,10 +195,10 @@ class _BriefingPageState extends State<BriefingPage> {
             isFullWidth: true,
             buttonSize: MoonButtonSize.lg,
             borderRadius: BorderRadius.circular(10),
-            onTap: _handleContinue,
-            label: const Text(
-              'Konfirmasi & Masuk Antrian',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            onTap: _isWaitingPin ? null : _handleContinue,
+            label: Text(
+              _isWaitingPin ? 'Menunggu konfirmasi sematkan...' : 'Konfirmasi & Masuk Antrian',
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
             ),
           ),
         ],
