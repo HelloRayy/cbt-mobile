@@ -59,7 +59,7 @@ class _ExamPageState extends State<ExamPage> {
         _violations.add(violation);
         _isLocked = true;
       });
-      ApiService.reportViolation(violation.reason);
+      ApiService.reportViolation(violation.rawCode);
     });
   }
 
