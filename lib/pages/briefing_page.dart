@@ -27,7 +27,7 @@ class _BriefingPageState extends State<BriefingPage> {
 
   bool get _allChecked => _checkRules && _checkDevice && _checkLock;
 
-  void _handleContinue() {
+  Future<void> _handleContinue() async {
     if (!_allChecked) {
       setState(() => _errorMessage = 'Centang semua pernyataan kesiapan terlebih dahulu.');
       return;
@@ -37,7 +37,20 @@ class _BriefingPageState extends State<BriefingPage> {
       return;
     }
     setState(() => _errorMessage = null);
-    AntiCheatService().enableExamMode();
+
+    final antiCheat = AntiCheatService();
+    await antiCheat.enableExamMode();
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    final isPinned = await antiCheat.isLockTaskActive();
+
+    if (!mounted) return;
+    if (!isPinned) {
+      setState(() {
+        _errorMessage = 'Wajib pilih "Oke / Sematkan" pada dialog sistem untuk melanjutkan ujian.';
+      });
+      return;
+    }
+
     Navigator.pushReplacementNamed(context, AppRoutes.waitingRoom);
   }
 
