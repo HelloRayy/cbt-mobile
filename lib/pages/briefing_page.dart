@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:moon_design/moon_design.dart';
 import '../routes/app_routes.dart';
+import '../services/anti_cheat_service.dart';
 import '../theme/app_theme.dart';
 
 class BriefingPage extends StatefulWidget {
@@ -36,6 +37,7 @@ class _BriefingPageState extends State<BriefingPage> {
       return;
     }
     setState(() => _errorMessage = null);
+    AntiCheatService().enableExamMode();
     Navigator.pushReplacementNamed(context, AppRoutes.waitingRoom);
   }
 

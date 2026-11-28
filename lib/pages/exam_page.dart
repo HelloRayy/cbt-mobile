@@ -1,7 +1,11 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:moon_design/moon_design.dart';
 import '../routes/app_routes.dart';
+import '../services/anti_cheat_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/exam_lock_screen.dart';
+import '../widgets/forensic_watermark.dart';
 
 class _DummyQuestion {
   final String text;
@@ -40,6 +44,28 @@ class _ExamPageState extends State<ExamPage> {
   int _currentIndex = 0;
   final Map<int, int> _answers = {};
   final Set<int> _doubtful = {};
+  final AntiCheatService _antiCheat = AntiCheatService();
+  StreamSubscription<AntiCheatViolation>? _violationSub;
+  bool _isLocked = false;
+  final List<AntiCheatViolation> _violations = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _violationSub = _antiCheat.violations.listen((violation) {
+      if (!mounted) return;
+      setState(() {
+        _violations.add(violation);
+        _isLocked = true;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _violationSub?.cancel();
+    super.dispose();
+  }
 
   void _openQuestionGrid() {
     showModalBottomSheet<void>(
@@ -126,7 +152,23 @@ class _ExamPageState extends State<ExamPage> {
     final isDoubt = _doubtful.contains(_currentIndex);
     final isLast = _currentIndex == _questions.length - 1;
 
-    return Scaffold(
+    if (_isLocked) {
+      return ExamLockScreen(
+        studentNis: '202401001',
+        violations: _violations,
+        onUnlockWithToken: (token) {
+          if (token.trim().toUpperCase() == 'RESET123') {
+            setState(() => _isLocked = false);
+            return true;
+          }
+          return false;
+        },
+      );
+    }
+
+    return ForensicWatermark(
+      studentNis: '202401001',
+      child: Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.surface,
@@ -272,9 +314,14 @@ class _ExamPageState extends State<ExamPage> {
         child: SafeArea(
           child: Row(
             children: [
-              MoonOutlinedButton(
-                onTap: _currentIndex > 0 ? () => setState(() => _currentIndex--) : null,
-                label: const Text('Sebelumnya'),
+              Expanded(
+                child: MoonOutlinedButton(
+                  onTap: _currentIndex > 0 ? () => setState(() => _currentIndex--) : null,
+                  label: const FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text('Sebelumnya'),
+                  ),
+                ),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -289,29 +336,38 @@ class _ExamPageState extends State<ExamPage> {
                       }
                     });
                   },
-                  label: Text(
-                    isDoubt ? 'Ragu' : 'Ragu-ragu',
-                    style: TextStyle(
-                      color: isDoubt ? AppColors.warning : AppColors.textSecondary,
+                  label: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      isDoubt ? 'Ragu' : 'Ragu-ragu',
+                      style: TextStyle(
+                        color: isDoubt ? AppColors.warning : AppColors.textSecondary,
+                      ),
                     ),
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              MoonFilledButton(
-                onTap: () {
-                  if (isLast) {
-                    Navigator.pushNamed(context, AppRoutes.submitSummary);
-                  } else {
-                    setState(() => _currentIndex++);
-                  }
-                },
-                label: Text(isLast ? 'Selesai' : 'Berikutnya'),
+              Expanded(
+                child: MoonFilledButton(
+                  onTap: () {
+                    if (isLast) {
+                      Navigator.pushNamed(context, AppRoutes.submitSummary);
+                    } else {
+                      setState(() => _currentIndex++);
+                    }
+                  },
+                  label: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(isLast ? 'Selesai' : 'Berikutnya'),
+                  ),
+                ),
               ),
             ],
           ),
         ),
       ),
+    ),
     );
   }
 }
