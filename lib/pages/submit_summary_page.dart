@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:moon_design/moon_design.dart';
 import '../routes/app_routes.dart';
 import '../services/anti_cheat_service.dart';
+import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 
 class SubmitSummaryPage extends StatefulWidget {
@@ -152,8 +153,10 @@ class _SubmitSummaryPageState extends State<SubmitSummaryPage> {
             MoonFilledButton(
               isFullWidth: true,
               buttonSize: MoonButtonSize.lg,
-              onTap: () {
-                AntiCheatService().disableExamMode();
+              onTap: () async {
+                await ApiService.submitExam();
+                await AntiCheatService().disableExamMode();
+                if (!mounted) return;
                 setState(() => _isSubmitted = true);
               },
               label: const Text('Kirim Jawaban Sekarang'),

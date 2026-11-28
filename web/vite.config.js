@@ -5,10 +5,16 @@ import tailwindcss from '@tailwindcss/vite';
 const examState = {
   isExamActive: true,
   startToken: 'CBT2026',
-  startTokenExpiry: '2026-11-28T12:00',
   resetToken: 'RESET123',
-  questions: [],
-  students: [],
+  students: [
+    { id: '202401001', name: 'Rayhan Pratama', exam: 'Matematika Wajib', progress: '0/4', status: 'active', violations: 0 },
+    { id: '202401002', name: 'Siti Aisyah', exam: 'Matematika Wajib', progress: '4/4', status: 'finished', violations: 0 },
+    { id: '202401003', name: 'Budi Santoso', exam: 'Matematika Wajib', progress: '2/4', status: 'locked', violations: 2 },
+  ],
+  violations: [
+    { id: 1, nis: '202401003', name: 'Budi Santoso', reason: 'Keluar dari aplikasi (Background)', time: '20:45:12' },
+    { id: 2, nis: '202401003', name: 'Budi Santoso', reason: 'Split screen terdeteksi', time: '20:47:03' },
+  ],
 };
 
 function readJsonBody(req) {
@@ -31,98 +37,113 @@ function sendJson(res, status, payload) {
   res.statusCode = status;
   res.setHeader('Content-Type', 'application/json');
   res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   res.end(JSON.stringify(payload));
 }
 
 function cbtApiPlugin() {
   return {
-    name: 'cbt-api-middleware',
+    name: 'cbt-api-plugin',
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         if (!req.url?.startsWith('/api/')) return next();
+        if (req.method === 'OPTIONS') return sendJson(res, 200, { ok: true });
 
-        if (req.method === 'OPTIONS') {
-          res.statusCode = 204;
-          res.setHeader('Access-Control-Allow-Origin', '*');
-          res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
-          res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-          return res.end();
+        const url = req.url.split('?')[0];
+
+        if (req.method === 'GET' && url === '/api/admin/state') {
+          return sendJson(res, 200, { ok: true, data: examState });
         }
 
-        if (req.url === '/api/exam' && req.method === 'GET') {
-          return sendJson(res, 200, examState);
-        }
-
-        if (req.url === '/api/exam/toggle' && req.method === 'POST') {
-          const body = await readJsonBody(req);
-          examState.isExamActive = Boolean(body.isExamActive);
-          return sendJson(res, 200, examState);
-        }
-
-        if (req.url === '/api/exam/token' && req.method === 'POST') {
-          const body = await readJsonBody(req);
-          if (body.startToken) examState.startToken = String(body.startToken).trim().toUpperCase();
-          if (body.startTokenExpiry) examState.startTokenExpiry = String(body.startTokenExpiry);
-          return sendJson(res, 200, examState);
-        }
-
-        if (req.url === '/api/questions' && req.method === 'POST') {
-          const body = await readJsonBody(req);
-          examState.questions.push({
-            id: examState.questions.length + 1,
-            text: String(body.text || ''),
-            options: Array.isArray(body.options) ? body.options : [],
-            answer: Number(body.answer || 0),
-          });
-          return sendJson(res, 200, examState);
-        }
-
-        if (req.url === '/api/students/violation' && req.method === 'POST') {
-          const body = await readJsonBody(req);
-          const student = examState.students.find((s) => s.nisn === body.nisn);
-          if (student) {
-            student.status = 'Terkunci';
-            student.violation = String(body.reason || 'Pelanggaran terdeteksi');
+        if (req.method === 'POST' && url === '/api/admin/token/generate') {
+          const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+          let nextToken = '';
+          for (let i = 0; i < 6; i++) {
+            nextToken += chars[Math.floor(Math.random() * chars.length)];
           }
-          return sendJson(res, 200, examState);
+          examState.startToken = nextToken;
+          return sendJson(res, 200, { ok: true, startToken: examState.startToken });
         }
 
-        if (req.url === '/api/students/reset' && req.method === 'POST') {
+        if (req.method === 'POST' && url === '/api/admin/exam/toggle') {
+          examState.isExamActive = !examState.isExamActive;
+          return sendJson(res, 200, { ok: true, isExamActive: examState.isExamActive });
+        }
+
+        if (req.method === 'POST' && url === '/api/admin/students/unlock') {
           const body = await readJsonBody(req);
-          const student = examState.students.find((s) => s.nisn === body.nisn);
-          if (student) {
-            student.status = 'Mengerjakan';
-            student.violation = 'Direset pengawas';
-          }
-          return sendJson(res, 200, examState);
+          const student = examState.students.find((s) => s.id === body.nis);
+          if (!student) return sendJson(res, 404, { ok: false, message: 'Siswa tidak ditemukan' });
+          student.status = 'active';
+          return sendJson(res, 200, { ok: true, student });
         }
 
-        if (req.url === '/api/verify-start' && req.method === 'POST') {
+        if (req.method === 'POST' && url === '/api/students/login') {
           const body = await readJsonBody(req);
           const nis = String(body.nis || '').trim();
           const token = String(body.token || '').trim().toUpperCase();
 
+          if (!nis || !token) {
+            return sendJson(res, 400, { ok: false, message: 'NIS dan Token wajib diisi' });
+          }
           if (!examState.isExamActive) {
-            return sendJson(res, 403, { ok: false, message: 'Ujian sedang dihentikan oleh Admin.' });
+            return sendJson(res, 403, { ok: false, message: 'Ujian sedang dinonaktifkan oleh pengawas' });
           }
           if (token !== examState.startToken) {
-            return sendJson(res, 401, { ok: false, message: 'Token Mulai tidak sesuai.' });
-          }
-          if (examState.startTokenExpiry && Date.now() > Date.parse(examState.startTokenExpiry)) {
-            return sendJson(res, 403, { ok: false, message: 'Token Mulai sudah kadaluarsa.' });
+            return sendJson(res, 401, { ok: false, message: 'Token ujian tidak valid' });
           }
 
-          const existing = examState.students.find((s) => s.nisn === nis);
-          if (!existing && nis) {
-            examState.students.push({
-              nisn: nis,
+          let student = examState.students.find((s) => s.id === nis);
+          if (!student) {
+            student = {
+              id: nis,
               name: `Siswa ${nis}`,
-              status: 'Mengerjakan',
-              violation: '-',
-            });
+              exam: 'Matematika Wajib',
+              progress: '0/4',
+              status: 'active',
+              violations: 0,
+            };
+            examState.students.unshift(student);
           }
+          return sendJson(res, 200, { ok: true, student, resetToken: examState.resetToken });
+        }
 
-          return sendJson(res, 200, { ok: true, resetToken: examState.resetToken });
+        if (req.method === 'POST' && url === '/api/students/progress') {
+          const body = await readJsonBody(req);
+          const student = examState.students.find((s) => s.id === body.nis);
+          if (student && body.progress) {
+            student.progress = String(body.progress);
+          }
+          return sendJson(res, 200, { ok: true });
+        }
+
+        if (req.method === 'POST' && url === '/api/students/violation') {
+          const body = await readJsonBody(req);
+          const nis = String(body.nis || '202401001');
+          const reason = String(body.reason || 'Pelanggaran terdeteksi');
+          const student = examState.students.find((s) => s.id === nis);
+          if (student) {
+            student.status = 'locked';
+            student.violations += 1;
+          }
+          examState.violations.unshift({
+            id: Date.now(),
+            nis,
+            name: student?.name || `Siswa ${nis}`,
+            reason,
+            time: new Date().toLocaleTimeString('id-ID', { hour12: false }),
+          });
+          return sendJson(res, 200, { ok: true });
+        }
+
+        if (req.method === 'POST' && url === '/api/students/submit') {
+          const body = await readJsonBody(req);
+          const student = examState.students.find((s) => s.id === body.nis);
+          if (student) {
+            student.status = 'finished';
+          }
+          return sendJson(res, 200, { ok: true });
         }
 
         return sendJson(res, 404, { ok: false, message: 'Endpoint not found' });

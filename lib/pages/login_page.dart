@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:moon_design/moon_design.dart';
 import '../routes/app_routes.dart';
+import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 
 class LoginPage extends StatefulWidget {
@@ -14,6 +15,7 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final TextEditingController _nisController = TextEditingController();
   final TextEditingController _tokenController = TextEditingController();
+  bool _isLoading = false;
   String? _errorMessage;
 
   @override
@@ -23,7 +25,8 @@ class _LoginPageState extends State<LoginPage> {
     super.dispose();
   }
 
-  void _handleLogin() {
+  Future<void> _handleLogin() async {
+    if (_isLoading) return;
     final nis = _nisController.text.trim();
     final token = _tokenController.text.trim();
 
@@ -34,7 +37,20 @@ class _LoginPageState extends State<LoginPage> {
       return;
     }
 
-    setState(() => _errorMessage = null);
+    setState(() {
+      _errorMessage = null;
+      _isLoading = true;
+    });
+
+    final res = await ApiService.login(nis, token);
+    if (!mounted) return;
+
+    setState(() => _isLoading = false);
+    if (!res.ok) {
+      setState(() => _errorMessage = res.message);
+      return;
+    }
+
     Navigator.pushReplacementNamed(context, AppRoutes.dashboard);
   }
 
@@ -169,10 +185,10 @@ class _LoginPageState extends State<LoginPage> {
                             isFullWidth: true,
                             buttonSize: MoonButtonSize.lg,
                             borderRadius: BorderRadius.circular(10),
-                            onTap: _handleLogin,
-                            label: const Text(
-                              'Masuk',
-                              style: TextStyle(
+                            onTap: _isLoading ? null : _handleLogin,
+                            label: Text(
+                              _isLoading ? 'Memeriksa...' : 'Masuk',
+                              style: const TextStyle(
                                 fontSize: 15,
                                 fontWeight: FontWeight.w600,
                               ),

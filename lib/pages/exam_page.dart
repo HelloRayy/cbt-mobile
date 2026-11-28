@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:moon_design/moon_design.dart';
 import '../routes/app_routes.dart';
 import '../services/anti_cheat_service.dart';
+import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/exam_lock_screen.dart';
 import '../widgets/forensic_watermark.dart';
@@ -58,6 +59,7 @@ class _ExamPageState extends State<ExamPage> {
         _violations.add(violation);
         _isLocked = true;
       });
+      ApiService.reportViolation(violation.reason);
     });
   }
 
@@ -156,7 +158,7 @@ class _ExamPageState extends State<ExamPage> {
       return ExamLockScreen(
         violations: _violations,
         onVerifyResetToken: (token) async {
-          if (token.trim().toUpperCase() == 'RESET123') {
+          if (token.trim().toUpperCase() == SessionState.resetToken) {
             setState(() => _isLocked = false);
             return true;
           }
@@ -253,7 +255,10 @@ class _ExamPageState extends State<ExamPage> {
             return Padding(
               padding: const EdgeInsets.only(bottom: AppSpacing.gapMd),
               child: InkWell(
-                onTap: () => setState(() => _answers[_currentIndex] = optIndex),
+                onTap: () {
+                  setState(() => _answers[_currentIndex] = optIndex);
+                  ApiService.updateProgress('${_answers.length}/${_questions.length}');
+                },
                 borderRadius: BorderRadius.circular(AppSpacing.radiusCard),
                 child: Container(
                   constraints: const BoxConstraints(minHeight: AppSpacing.minTouchTarget),
@@ -373,10 +378,10 @@ class _ExamPageState extends State<ExamPage> {
         ),
       ),
     ),
-        const IgnorePointer(
+        IgnorePointer(
           child: ForensicWatermark(
-            studentName: 'Rayhan Pratama',
-            nisn: '202401001',
+            studentName: SessionState.studentName,
+            nisn: SessionState.nis,
           ),
         ),
       ],
