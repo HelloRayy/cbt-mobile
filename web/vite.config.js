@@ -6,15 +6,8 @@ const examState = {
   isExamActive: true,
   startToken: 'CBT2026',
   resetToken: 'RESET123',
-  students: [
-    { id: '202401001', name: 'Rayhan Pratama', exam: 'Matematika Wajib', progress: '0/4', status: 'active', violations: 0 },
-    { id: '202401002', name: 'Siti Aisyah', exam: 'Matematika Wajib', progress: '4/4', status: 'finished', violations: 0 },
-    { id: '202401003', name: 'Budi Santoso', exam: 'Matematika Wajib', progress: '2/4', status: 'locked', violations: 2 },
-  ],
-  violations: [
-    { id: 1, nis: '202401003', name: 'Budi Santoso', reason: 'Keluar dari aplikasi (Background)', time: '20:45:12' },
-    { id: 2, nis: '202401003', name: 'Budi Santoso', reason: 'Split screen terdeteksi', time: '20:47:03' },
-  ],
+  students: [],
+  violations: [],
 };
 
 function readJsonBody(req) {

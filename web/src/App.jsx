@@ -11,6 +11,8 @@ import {
   Clock,
   AlertTriangle,
   Power,
+  Menu,
+  X,
 } from 'lucide-react';
 import { adminApi } from './services/api';
 
@@ -23,6 +25,7 @@ const NAV_ITEMS = [
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('overview');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [state, setState] = useState({
     isExamActive: true,
     startToken: 'CBT2026',
@@ -76,15 +79,34 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex bg-slate-50 text-slate-900">
-      <aside className="w-64 bg-white border-r border-slate-200 flex flex-col">
-        <div className="h-16 px-6 flex items-center gap-3 border-b border-slate-200">
-          <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-sm">
-            CBT
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-20 bg-slate-900/40 lg:hidden"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-30 w-64 bg-white border-r border-slate-200 flex flex-col transform transition-transform duration-200 lg:static lg:translate-x-0 ${
+          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+      >
+        <div className="h-16 px-6 flex items-center justify-between border-b border-slate-200">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center font-bold text-sm">
+              CBT
+            </div>
+            <div>
+              <div className="font-bold text-sm text-slate-900">CBT Admin</div>
+              <div className="text-xs text-slate-500">Panel Pengawas</div>
+            </div>
           </div>
-          <div>
-            <div className="font-bold text-sm text-slate-900">CBT Admin</div>
-            <div className="text-xs text-slate-500">Panel Pengawas</div>
-          </div>
+          <button
+            onClick={() => setSidebarOpen(false)}
+            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 lg:hidden"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
 
         <nav className="flex-1 p-4 space-y-1">
@@ -94,7 +116,10 @@ export default function App() {
             return (
               <button
                 key={item.id}
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => {
+                  setActiveTab(item.id);
+                  setSidebarOpen(false);
+                }}
                 className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                   isActive
                     ? 'bg-indigo-50 text-indigo-600'
@@ -114,10 +139,18 @@ export default function App() {
       </aside>
 
       <main className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white border-b border-slate-200 px-8 flex items-center justify-between">
-          <h1 className="text-lg font-bold text-slate-900">
-            {NAV_ITEMS.find((n) => n.id === activeTab)?.label}
-          </h1>
+        <header className="h-16 bg-white border-b border-slate-200 px-4 sm:px-8 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setSidebarOpen(true)}
+              className="p-2 rounded-lg text-slate-600 hover:bg-slate-100 lg:hidden"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <h1 className="text-base sm:text-lg font-bold text-slate-900 truncate">
+              {NAV_ITEMS.find((n) => n.id === activeTab)?.label}
+            </h1>
+          </div>
           <button
             onClick={handleToggleExam}
             className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
@@ -131,7 +164,7 @@ export default function App() {
           </button>
         </header>
 
-        <div className="p-8 space-y-6 max-w-6xl w-full">
+        <div className="p-4 sm:p-8 space-y-6 max-w-6xl w-full">
           {(activeTab === 'overview' || activeTab === 'tokens') && (
             <>
               {activeTab === 'overview' && (
@@ -190,29 +223,37 @@ export default function App() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200">
-                    {state.students.map((s) => (
-                      <tr key={s.id} className="hover:bg-slate-50/60">
-                        <td className="px-5 py-3.5 font-mono text-slate-600">{s.id}</td>
-                        <td className="px-5 py-3.5 font-medium text-slate-900">{s.name}</td>
-                        <td className="px-5 py-3.5 text-slate-600">{s.progress}</td>
-                        <td className="px-5 py-3.5">
-                          <StatusBadge status={s.status} />
-                        </td>
-                        <td className="px-5 py-3.5 text-right">
-                          {s.status === 'locked' ? (
-                            <button
-                              onClick={() => handleUnlock(s.id)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold hover:bg-amber-100"
-                            >
-                              <Unlock className="w-3.5 h-3.5" />
-                              Buka Kunci
-                            </button>
-                          ) : (
-                            <span className="text-xs text-slate-400">-</span>
-                          )}
+                    {state.students.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="px-5 py-8 text-center text-sm text-slate-500">
+                          Belum ada peserta yang login.
                         </td>
                       </tr>
-                    ))}
+                    ) : (
+                      state.students.map((s) => (
+                        <tr key={s.id} className="hover:bg-slate-50/60">
+                          <td className="px-5 py-3.5 font-mono text-slate-600">{s.id}</td>
+                          <td className="px-5 py-3.5 font-medium text-slate-900">{s.name}</td>
+                          <td className="px-5 py-3.5 text-slate-600">{s.progress}</td>
+                          <td className="px-5 py-3.5">
+                            <StatusBadge status={s.status} />
+                          </td>
+                          <td className="px-5 py-3.5 text-right">
+                            {s.status === 'locked' ? (
+                              <button
+                                onClick={() => handleUnlock(s.id)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold hover:bg-amber-100"
+                              >
+                                <Unlock className="w-3.5 h-3.5" />
+                                Buka Kunci
+                              </button>
+                            ) : (
+                              <span className="text-xs text-slate-400">-</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
                   </tbody>
                 </table>
               </div>
