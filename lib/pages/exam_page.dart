@@ -315,7 +315,8 @@ class _ExamPageState extends State<ExamPage> {
             children: [
               Expanded(
                 child: MoonOutlinedButton(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  isFullWidth: true,
+                  buttonSize: MoonButtonSize.sm,
                   onTap: _currentIndex > 0 ? () => setState(() => _currentIndex--) : null,
                   label: const FittedBox(
                     fit: BoxFit.scaleDown,
@@ -326,7 +327,8 @@ class _ExamPageState extends State<ExamPage> {
               const SizedBox(width: 6),
               Expanded(
                 child: MoonOutlinedButton(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  isFullWidth: true,
+                  buttonSize: MoonButtonSize.sm,
                   borderColor: isDoubt ? AppColors.warning : AppColors.border,
                   onTap: () {
                     setState(() {
@@ -351,7 +353,8 @@ class _ExamPageState extends State<ExamPage> {
               const SizedBox(width: 6),
               Expanded(
                 child: MoonFilledButton(
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  isFullWidth: true,
+                  buttonSize: MoonButtonSize.sm,
                   onTap: () {
                     if (isLast) {
                       Navigator.pushNamed(context, AppRoutes.submitSummary);
