@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:moon_design/moon_design.dart';
+import 'routes/app_routes.dart';
 import 'services/anti_cheat_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/exam_lock_screen.dart';
@@ -21,6 +22,7 @@ class CbtMobileApp extends StatelessWidget {
       title: 'CBT Mobile',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      routes: AppRoutes.routes,
       home: const ExamShellPage(),
     );
   }
