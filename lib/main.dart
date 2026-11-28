@@ -22,8 +22,8 @@ class CbtMobileApp extends StatelessWidget {
       title: 'CBT Mobile',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      initialRoute: AppRoutes.login,
       routes: AppRoutes.routes,
-      home: const ExamShellPage(),
     );
   }
 }
