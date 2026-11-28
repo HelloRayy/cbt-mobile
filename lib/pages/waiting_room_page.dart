@@ -2,7 +2,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:moon_design/moon_design.dart';
 import '../routes/app_routes.dart';
+import '../services/anti_cheat_service.dart';
+import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/exam_lock_screen.dart';
 
 class WaitingRoomPage extends StatefulWidget {
   const WaitingRoomPage({super.key});
@@ -14,12 +17,24 @@ class WaitingRoomPage extends StatefulWidget {
 class _WaitingRoomPageState extends State<WaitingRoomPage> {
   int _secondsLeft = 5;
   Timer? _timer;
+  StreamSubscription<AntiCheatViolation>? _violationSub;
+  bool _isLocked = false;
+  final List<AntiCheatViolation> _violations = [];
 
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+    _violationSub = AntiCheatService().violations.listen((violation) {
       if (!mounted) return;
+      setState(() {
+        _violations.add(violation);
+        _isLocked = true;
+      });
+      ApiService.reportViolation(violation.rawCode);
+    });
+
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted || _isLocked) return;
       if (_secondsLeft <= 1) {
         timer.cancel();
         Navigator.pushReplacementNamed(context, AppRoutes.exam);
@@ -32,6 +47,7 @@ class _WaitingRoomPageState extends State<WaitingRoomPage> {
   @override
   void dispose() {
     _timer?.cancel();
+    _violationSub?.cancel();
     super.dispose();
   }
 
@@ -43,6 +59,19 @@ class _WaitingRoomPageState extends State<WaitingRoomPage> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isLocked) {
+      return ExamLockScreen(
+        violations: _violations,
+        onVerifyResetToken: (token) async {
+          if (token.trim().toUpperCase() == SessionState.resetToken) {
+            setState(() => _isLocked = false);
+            return true;
+          }
+          return false;
+        },
+      );
+    }
+
     return Scaffold(
       backgroundColor: AppColors.surface,
       body: SafeArea(
