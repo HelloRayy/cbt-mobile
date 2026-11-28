@@ -154,9 +154,8 @@ class _ExamPageState extends State<ExamPage> {
 
     if (_isLocked) {
       return ExamLockScreen(
-        studentNis: '202401001',
         violations: _violations,
-        onUnlockWithToken: (token) {
+        onVerifyResetToken: (token) async {
           if (token.trim().toUpperCase() == 'RESET123') {
             setState(() => _isLocked = false);
             return true;
@@ -166,9 +165,9 @@ class _ExamPageState extends State<ExamPage> {
       );
     }
 
-    return ForensicWatermark(
-      studentNis: '202401001',
-      child: Scaffold(
+    return Stack(
+      children: [
+        Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
         backgroundColor: AppColors.surface,
@@ -368,6 +367,13 @@ class _ExamPageState extends State<ExamPage> {
         ),
       ),
     ),
+        const IgnorePointer(
+          child: ForensicWatermark(
+            studentName: 'Rayhan Pratama',
+            nisn: '202401001',
+          ),
+        ),
+      ],
     );
   }
 }
