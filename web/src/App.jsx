@@ -3,6 +3,7 @@ import { Power, Menu } from 'lucide-react';
 import { adminApi } from './services/api';
 import Sidebar, { NAV_ITEMS } from './components/Sidebar';
 import OverviewPage from './pages/OverviewPage';
+import QuestionsPage from './pages/QuestionsPage';
 import StudentsPage from './pages/StudentsPage';
 import TokensPage from './pages/TokensPage';
 import ViolationsPage from './pages/ViolationsPage';
@@ -92,6 +93,7 @@ export default function App() {
               onUnlock={handleUnlock}
             />
           )}
+          {activeTab === 'questions' && <QuestionsPage />}
           {activeTab === 'students' && (
             <StudentsPage students={state.students} onUnlock={handleUnlock} />
           )}

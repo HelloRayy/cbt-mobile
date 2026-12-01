@@ -8,29 +8,23 @@ import '../theme/app_theme.dart';
 import '../widgets/exam_lock_screen.dart';
 import '../widgets/forensic_watermark.dart';
 
-class _DummyQuestion {
+class _ExamQuestion {
+  final int id;
   final String text;
   final List<String> options;
 
-  const _DummyQuestion({required this.text, required this.options});
+  const _ExamQuestion({
+    required this.id,
+    required this.text,
+    required this.options,
+  });
 }
 
-const List<_DummyQuestion> _questions = [
-  _DummyQuestion(
+const List<_ExamQuestion> _fallbackQuestions = [
+  _ExamQuestion(
+    id: 1,
     text: 'Jika 2x + 5 = 15, maka nilai x adalah...',
     options: ['3', '4', '5', '6'],
-  ),
-  _DummyQuestion(
-    text: 'Hasil dari 12 x 8 - 16 adalah...',
-    options: ['72', '80', '84', '96'],
-  ),
-  _DummyQuestion(
-    text: 'Sebuah segitiga memiliki alas 10 cm dan tinggi 8 cm. Luasnya adalah...',
-    options: ['40 cm2', '48 cm2', '80 cm2', '36 cm2'],
-  ),
-  _DummyQuestion(
-    text: 'Nilai dari akar kuadrat 144 ditambah 8 adalah...',
-    options: ['18', '20', '22', '24'],
   ),
 ];
 
@@ -42,6 +36,7 @@ class ExamPage extends StatefulWidget {
 }
 
 class _ExamPageState extends State<ExamPage> {
+  List<_ExamQuestion> _questions = _fallbackQuestions;
   int _currentIndex = 0;
   final Map<int, int> _answers = {};
   final Set<int> _doubtful = {};
@@ -53,6 +48,7 @@ class _ExamPageState extends State<ExamPage> {
   @override
   void initState() {
     super.initState();
+    _loadQuestions();
     _violationSub = _antiCheat.violations.listen((violation) {
       if (!mounted) return;
       setState(() {
@@ -60,6 +56,22 @@ class _ExamPageState extends State<ExamPage> {
         _isLocked = true;
       });
       ApiService.reportViolation(violation.rawCode);
+    });
+  }
+
+  Future<void> _loadQuestions() async {
+    final rows = await ApiService.fetchQuestions();
+    if (!mounted || rows.isEmpty) return;
+    setState(() {
+      _questions = rows.map((r) {
+        final rawOpts = (r['options'] as List<dynamic>?) ?? [];
+        return _ExamQuestion(
+          id: (r['id'] as num).toInt(),
+          text: r['question_text']?.toString() ?? '',
+          options: rawOpts.map((e) => e.toString()).toList(),
+        );
+      }).toList();
+      _currentIndex = 0;
     });
   }
 
@@ -257,6 +269,7 @@ class _ExamPageState extends State<ExamPage> {
               child: InkWell(
                 onTap: () {
                   setState(() => _answers[_currentIndex] = optIndex);
+                  ApiService.saveAnswer(question.id, optIndex);
                   ApiService.updateProgress('${_answers.length}/${_questions.length}');
                 },
                 borderRadius: BorderRadius.circular(AppSpacing.radiusCard),

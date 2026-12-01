@@ -115,6 +115,30 @@ class ApiService {
     } catch (_) {}
   }
 
+  static Future<List<Map<String, dynamic>>> fetchQuestions() async {
+    try {
+      final rows = await _db
+          .from('questions')
+          .select('id, question_text, options, order_index')
+          .order('order_index', ascending: true)
+          .order('id', ascending: true);
+      return List<Map<String, dynamic>>.from(rows);
+    } catch (_) {
+      return [];
+    }
+  }
+
+  static Future<void> saveAnswer(int questionId, int selectedOption) async {
+    try {
+      await _db.from('student_answers').upsert({
+        'nis': SessionState.nis,
+        'question_id': questionId,
+        'selected_option': selectedOption,
+        'updated_at': DateTime.now().toIso8601String(),
+      }, onConflict: 'nis,question_id');
+    } catch (_) {}
+  }
+
   static Future<void> submitExam() async {
     try {
       await _db

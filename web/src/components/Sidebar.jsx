@@ -1,7 +1,8 @@
-import { LayoutDashboard, Users, KeyRound, ShieldAlert, X } from 'lucide-react';
+import { LayoutDashboard, Users, KeyRound, ShieldAlert, FileText, X } from 'lucide-react';
 
 export const NAV_ITEMS = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'questions', label: 'Bank Soal', icon: FileText },
   { id: 'students', label: 'Monitoring Siswa', icon: Users },
   { id: 'tokens', label: 'Token & Ujian', icon: KeyRound },
   { id: 'violations', label: 'Log Pelanggaran', icon: ShieldAlert },
