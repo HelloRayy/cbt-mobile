@@ -3,13 +3,19 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:moon_design/moon_design.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'routes/app_routes.dart';
 import 'services/anti_cheat_service.dart';
 import 'theme/app_theme.dart';
 import 'widgets/exam_lock_screen.dart';
 import 'widgets/forensic_watermark.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Supabase.initialize(
+    url: 'https://rhacvtfakybpoennpgco.supabase.co',
+    anonKey: 'sb_publishable_O4Suzl01HtCE-hcqDZd4pw_bb-BoDkO',
+  );
   runApp(const CbtMobileApp());
 }
 

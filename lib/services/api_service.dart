@@ -1,5 +1,4 @@
-import 'dart:convert';
-import 'dart:io';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// State sesi siswa aktif setelah login.
 class SessionState {
@@ -8,44 +7,68 @@ class SessionState {
   static String resetToken = 'RESET123';
 }
 
-/// Service penghubung Flutter app ke backend API (Vite dev server).
+/// Service penghubung Flutter app ke Supabase BaaS.
 class ApiService {
   ApiService._();
 
-  // 127.0.0.1:5173 bekerja di HP fisik via `adb reverse tcp:5173 tcp:5173`.
-  static const String baseUrl = 'http://127.0.0.1:5173/api';
-
-  static Future<Map<String, dynamic>> _post(
-    String path,
-    Map<String, dynamic> body,
-  ) async {
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 4);
-    try {
-      final req = await client.postUrl(Uri.parse('$baseUrl$path'));
-      req.headers.contentType = ContentType.json;
-      req.write(jsonEncode(body));
-      final res = await req.close().timeout(const Duration(seconds: 4));
-      final raw = await res.transform(utf8.decoder).join();
-      return jsonDecode(raw) as Map<String, dynamic>;
-    } finally {
-      client.close();
-    }
-  }
+  static SupabaseClient get _db => Supabase.instance.client;
 
   static Future<({bool ok, String? message})> login(
     String nis,
     String token,
   ) async {
+    final cleanNis = nis.trim();
+    final cleanToken = token.trim().toUpperCase();
+
+    if (cleanNis.isEmpty || cleanToken.isEmpty) {
+      return (ok: false, message: 'NIS dan Token wajib diisi');
+    }
+
     try {
-      final data = await _post('/students/login', {'nis': nis, 'token': token});
-      if (data['ok'] == true) {
-        final student = data['student'] as Map<String, dynamic>?;
-        SessionState.nis = nis;
-        SessionState.studentName = student?['name']?.toString() ?? 'Siswa $nis';
-        SessionState.resetToken = data['resetToken']?.toString() ?? 'RESET123';
-        return (ok: true, message: null);
+      final settings = await _db
+          .from('exam_settings')
+          .select()
+          .eq('id', 1)
+          .single();
+
+      if (settings['is_exam_active'] != true) {
+        return (ok: false, message: 'Ujian sedang dinonaktifkan oleh pengawas');
       }
-      return (ok: false, message: data['message']?.toString() ?? 'Login gagal');
+      if (cleanToken != settings['start_token']?.toString().toUpperCase()) {
+        return (ok: false, message: 'Token ujian tidak valid');
+      }
+
+      final existing = await _db
+          .from('students')
+          .select()
+          .eq('id', cleanNis)
+          .maybeSingle();
+
+      Map<String, dynamic> student;
+      if (existing == null) {
+        student = await _db
+            .from('students')
+            .insert({
+              'id': cleanNis,
+              'name': 'Siswa $cleanNis',
+              'exam': 'Matematika Wajib',
+              'progress': '0/4',
+              'status': 'active',
+              'violations': 0,
+            })
+            .select()
+            .single();
+      } else {
+        student = existing;
+      }
+
+      SessionState.nis = cleanNis;
+      SessionState.studentName =
+          student['name']?.toString() ?? 'Siswa $cleanNis';
+      SessionState.resetToken =
+          settings['reset_token']?.toString() ?? 'RESET123';
+
+      return (ok: true, message: null);
     } catch (_) {
       return (ok: false, message: 'Tidak dapat terhubung ke server.');
     }
@@ -53,17 +76,40 @@ class ApiService {
 
   static Future<void> updateProgress(String progress) async {
     try {
-      await _post('/students/progress', {
-        'nis': SessionState.nis,
-        'progress': progress,
-      });
+      await _db
+          .from('students')
+          .update({
+            'progress': progress,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', SessionState.nis);
     } catch (_) {}
   }
 
   static Future<void> reportViolation(String reason) async {
     try {
-      await _post('/students/violation', {
+      final student = await _db
+          .from('students')
+          .select('name, violations')
+          .eq('id', SessionState.nis)
+          .maybeSingle();
+
+      final currentViolations = (student?['violations'] as int?) ?? 0;
+      final studentName =
+          student?['name']?.toString() ?? SessionState.studentName;
+
+      await _db
+          .from('students')
+          .update({
+            'status': 'locked',
+            'violations': currentViolations + 1,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', SessionState.nis);
+
+      await _db.from('violations').insert({
         'nis': SessionState.nis,
+        'name': studentName,
         'reason': reason,
       });
     } catch (_) {}
@@ -71,7 +117,13 @@ class ApiService {
 
   static Future<void> submitExam() async {
     try {
-      await _post('/students/submit', {'nis': SessionState.nis});
+      await _db
+          .from('students')
+          .update({
+            'status': 'finished',
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', SessionState.nis);
     } catch (_) {}
   }
 }
